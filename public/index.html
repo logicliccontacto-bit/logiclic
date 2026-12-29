@@ -6,6 +6,15 @@
   <title>Logiclic — Tu solución a un clic</title>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="index.css">
+  <script>
+    (function(){
+      try{
+        if(localStorage.getItem('logiclic-theme')==='light'){
+          document.documentElement.setAttribute('data-theme','light');
+        }
+      }catch(e){}
+    })();
+  </script>
 </head>
 <body>
 
@@ -29,6 +38,10 @@
     <li><a href="login.html" target="_blank" rel="noopener noreferrer">Admin</a></li>
     <li><a href="#contacto" class="nav-cta">Hablemos →</a></li>
   </ul>
+  <button class="theme-toggle" id="themeToggle" type="button" aria-label="Cambiar entre modo claro y oscuro">
+    <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+    <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+  </button>
   <button class="hamburger" aria-label="Menú"><span></span><span></span><span></span></button>
 </nav>
 </header>
@@ -97,6 +110,35 @@
       <p>Compra en Amazon, Nike, Target... nosotros lo traemos de Miami a Bogotá.</p>
       <span class="pillar-intro-link">Ver Compra USA →</span>
     </a>
+  </div>
+</section>
+
+<!-- ANTES / DESPUÉS -->
+<section class="painpoint-section">
+  <div style="text-align:center">
+    <div class="section-label">Por qué Logiclic</div>
+    <h2>Un solo equipo en vez de<br>varios proveedores sueltos</h2>
+    <p class="section-desc" style="margin:0 auto 3rem">Tecnología y logística internacional bajo un mismo techo, con reglas claras desde el primer mensaje.</p>
+  </div>
+  <div class="painpoint-grid">
+    <div class="painpoint-card before">
+      <h3>Hoy, sin Logiclic</h3>
+      <ul>
+        <li>Un proveedor para tecnología y otro distinto para importaciones</li>
+        <li>Tarifas de flete que cambian según el envío</li>
+        <li>Reportes armados a mano en Excel</li>
+        <li>Respuestas que tardan días por correo</li>
+      </ul>
+    </div>
+    <div class="painpoint-card after">
+      <h3>Con Logiclic</h3>
+      <ul>
+        <li>Un solo equipo para automatización y casillero internacional</li>
+        <li>Tarifa fija por libra, sin sorpresas en el flete</li>
+        <li>Dashboards automáticos y siempre actualizados</li>
+        <li>Respuesta en menos de 24 horas por WhatsApp</li>
+      </ul>
+    </div>
   </div>
 </section>
 
@@ -421,6 +463,149 @@
   </details>
 </section>
 
+<!-- COMPARATIVA -->
+<section id="comparativa" class="comparativa-section">
+  <div style="text-align:center">
+    <div class="section-label">Comparativa</div>
+    <h2>¿Logiclic, mensajería tradicional<br>o comprar por tu cuenta?</h2>
+    <p class="section-desc" style="margin:0 auto 3rem">Así se compara traer tus compras de EE. UU. con Logiclic frente a las otras dos opciones más comunes.</p>
+  </div>
+  <div style="overflow-x:auto;display:flex;justify-content:center">
+    <table class="comparativa-table">
+      <thead>
+        <tr>
+          <th>Variable</th>
+          <th class="highlight">Logiclic</th>
+          <th>Mensajería / courier tradicional</th>
+          <th>Comprar por tu cuenta</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th>Tarifa de envío</th>
+          <td class="highlight yes">Fija por libra, sin sorpresas</td>
+          <td>Varía según el envío y la temporada</td>
+          <td class="no">La asumes completa tú solo</td>
+        </tr>
+        <tr>
+          <th>Consolidación de pedidos</th>
+          <td class="highlight yes">Agrupamos todo en un solo envío</td>
+          <td class="no">Cada compra viaja por separado</td>
+          <td class="no">No aplica</td>
+        </tr>
+        <tr>
+          <th>Asesoría de aranceles e IVA</th>
+          <td class="highlight yes">Incluida en el proceso</td>
+          <td class="no">Normalmente no se ofrece</td>
+          <td class="no">Debes resolverlo tú mismo</td>
+        </tr>
+        <tr>
+          <th>Dashboards y automatización</th>
+          <td class="highlight yes">Incluidos (mismo equipo de Logiclic)</td>
+          <td class="no">No aplica</td>
+          <td class="no">No aplica</td>
+        </tr>
+        <tr>
+          <th>Tiempo de respuesta</th>
+          <td class="highlight yes">Menos de 24 horas por WhatsApp</td>
+          <td>Depende de la línea de atención</td>
+          <td class="no">Dependes de cada tienda/courier</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- TESTIMONIOS -->
+<section id="testimonios" class="testimonials-section">
+  <div style="text-align:center">
+    <div class="section-label">Lo que dicen nuestros clientes</div>
+    <h2>Resultados que se sienten<br>desde la primera semana</h2>
+    <p class="section-desc" style="margin:0 auto 3rem">Así describen nuestros clientes el cambio después de automatizar con Logiclic.</p>
+  </div>
+  <div class="testimonials-grid">
+    <div class="testimonial">
+      <p class="testimonial-text">"Dejé de llenar hojas de Excel a mano."</p>
+      <div class="testimonial-author">
+        <div class="avatar">A</div>
+        <div>
+          <div class="author-name">Cliente de automatización</div>
+          <div class="author-role">Reportes y procesos</div>
+        </div>
+      </div>
+    </div>
+    <div class="testimonial">
+      <p class="testimonial-text">"El bot de WhatsApp reporta ventas solo."</p>
+      <div class="testimonial-author">
+        <div class="avatar av2">B</div>
+        <div>
+          <div class="author-name">Cliente de bots e IA aplicada</div>
+          <div class="author-role">Atención y ventas por WhatsApp</div>
+        </div>
+      </div>
+    </div>
+    <div class="testimonial">
+      <p class="testimonial-text">"El dashboard nos avisa solo cuando algo se demora. Antes lo veíamos tarde."</p>
+      <div class="testimonial-author">
+        <div class="avatar av3">D</div>
+        <div>
+          <div class="author-name">Cliente de dashboards &amp; reportes</div>
+          <div class="author-role">Monitoreo en tiempo real</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section id="faq" class="faq-section">
+  <div style="text-align:center">
+    <div class="section-label">Preguntas frecuentes</div>
+    <h2>Resolvemos tus dudas<br>antes de empezar</h2>
+    <p class="section-desc" style="margin:0 auto 3rem">Si tienes otra pregunta, escríbenos por WhatsApp y te respondemos en menos de 24 horas.</p>
+  </div>
+  <div class="faq-list">
+    <details class="faq-row">
+      <summary>¿Cómo empiezo a usar mi casillero internacional?</summary>
+      <p>Diligencias el formulario de "Solicita tu Casillero" en la sección Compra USA con tus datos y documento. Nuestro equipo revisa la información y te asigna tu código de casillero en Miami por WhatsApp o correo.</p>
+    </details>
+    <details class="faq-row">
+      <summary>¿Cuánto cuesta el envío de Miami a Bogotá?</summary>
+      <p>Cobramos una tarifa fija por libra ($17.000–$24.000 COP según volumen, ver sección Precios) más el flete de USD $5/lb que puedes estimar con la calculadora de la sección Compra USA.</p>
+    </details>
+    <details class="faq-row">
+      <summary>¿Qué pasa si mi compra supera los USD $200?</summary>
+      <p>Aplica 10% de arancel más 19% de IVA sobre el valor del artículo, según normativa aduanera colombiana. Puedes ver el detalle completo en el aviso de la sección Compra USA.</p>
+    </details>
+    <details class="faq-row">
+      <summary>¿Puedo contratar solo automatización o solo el casillero?</summary>
+      <p>Sí, son servicios independientes. Puedes contratar únicamente el casillero internacional, únicamente automatización/desarrollo de software, o combinarlos en uno de nuestros combos.</p>
+    </details>
+    <details class="faq-row">
+      <summary>¿Cómo los contacto si tengo más preguntas?</summary>
+      <p>Por WhatsApp al +57 322 262 4012, por correo a logiclic.contacto@gmail.com, o diligenciando el formulario de contacto al final de esta página. Respondemos en menos de 24 horas.</p>
+    </details>
+  </div>
+</section>
+
+<!-- ASISTENTE LICA -->
+<section class="ai-callout-section" style="padding-top:0">
+  <div class="ai-callout">
+    <div>
+      <div class="ai-callout-eyebrow">Próximamente</div>
+      <h3>Lica, el asistente IA de Logiclic</h3>
+      <p>Estamos construyendo a Lica (sobre el proyecto AGENTES IA) para responder preguntas frecuentes y cotizar en vivo sin salir de la página. Mientras se activa, seguimos atendiéndote por WhatsApp.</p>
+    </div>
+    <div class="ai-callout-actions">
+      <div class="ai-callout-status"><span class="dot"></span>Lica · próximamente</div>
+      <a href="https://wa.me/573222624012" target="_blank" rel="noopener noreferrer" class="ai-callout-whatsapp">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="#ffffff"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413"/></svg>
+        Escríbenos por WhatsApp
+      </a>
+    </div>
+  </div>
+</section>
+
 <!-- QUIÉNES SOMOS -->
 <!-- BORRADOR: texto genérico a falta de la historia/cifras reales de la empresa — ajustar antes de publicar como definitivo -->
 <section id="quienes-somos" class="about-section">
@@ -486,6 +671,8 @@
       <a href="#servicios">Desarrollo de Software</a>
       <a href="#servicios">Dashboards &amp; Reportes</a>
       <a href="#servicios">Bots e IA Aplicada</a>
+      <a href="#testimonios">Casos de éxito</a>
+      <a href="#faq">FAQ</a>
     </div>
     <div class="footer-col">
       <h4>Casillero</h4>
@@ -493,6 +680,7 @@
       <a href="#comprausa">Solicita tu Casillero</a>
       <a href="client-login.html" target="_blank" rel="noopener noreferrer">Mi Casillero</a>
       <a href="#precios">Precios</a>
+      <a href="#comparativa">Comparativa</a>
     </div>
     <div class="footer-col">
       <h4>Contacto</h4>
@@ -532,6 +720,23 @@
   </svg>
 </a>
 
-<script>document.getElementById('footerYear').textContent = new Date().getFullYear();</script>
+<script>
+document.getElementById('footerYear').textContent = new Date().getFullYear();
+(function(){
+  var btn = document.getElementById('themeToggle');
+  if(!btn) return;
+  btn.addEventListener('click', function(){
+    var html = document.documentElement;
+    var isLight = html.getAttribute('data-theme') === 'light';
+    if(isLight){
+      html.removeAttribute('data-theme');
+      try{ localStorage.setItem('logiclic-theme','dark'); }catch(e){}
+    }else{
+      html.setAttribute('data-theme','light');
+      try{ localStorage.setItem('logiclic-theme','light'); }catch(e){}
+    }
+  });
+})();
+</script>
 </body>
 </html>
