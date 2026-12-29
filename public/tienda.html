@@ -70,7 +70,13 @@
 <section class="tienda-section">
   <div class="tienda-controls">
     <input type="search" id="tiendaSearch" class="tienda-search" placeholder="Buscar producto...">
-    <div id="tiendaCategorias" class="tienda-chips"></div>
+    <div class="tienda-controls-row">
+      <select id="tiendaCategoria" class="tienda-select"></select>
+      <label class="tienda-ofertas-toggle">
+        <input type="checkbox" id="tiendaOfertas">
+        Solo ofertas
+      </label>
+    </div>
   </div>
   <p id="tiendaCount" class="tienda-count"></p>
   <div id="tiendaGrid" class="tienda-grid"></div>

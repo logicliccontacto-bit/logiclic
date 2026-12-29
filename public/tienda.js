@@ -1,15 +1,18 @@
 (function () {
   var WHATSAPP_NUMBER = '573222624012';
   var PAGE_SIZE = 24;
+  var MINOR_WORDS = ['y', 'de', 'del', 'la', 'el', 'en', 'a'];
 
   var allProducts = [];
   var filtered = [];
   var shownCount = 0;
-  var activeCategoria = 'Todas';
+  var activeCatKey = 'todas';
+  var soloOfertas = false;
   var searchTerm = '';
 
   var gridEl = document.getElementById('tiendaGrid');
-  var chipsEl = document.getElementById('tiendaCategorias');
+  var selectEl = document.getElementById('tiendaCategoria');
+  var ofertasEl = document.getElementById('tiendaOfertas');
   var countEl = document.getElementById('tiendaCount');
   var cargarMasBtn = document.getElementById('tiendaCargarMas');
   var searchEl = document.getElementById('tiendaSearch');
@@ -22,6 +25,27 @@
     return String(str).replace(/[&<>"']/g, function (m) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
     });
+  }
+
+  // Normaliza nombres de categoría para que "MASCOTAS", "Mascotas" y "mascotas " (provenientes
+  // de distintos proveedores, con distinto formato) se agrupen como una sola categoría.
+  function normalizarCategoria(raw) {
+    var key = (raw || 'sin categoria')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase().trim().replace(/[^\w\s/]/g, '').replace(/\s+/g, ' ').trim();
+    return key || 'sin categoria';
+  }
+
+  function tituloCategoria(key) {
+    if (key === 'sin categoria') return 'Sin categoría';
+    return key.split(' ').map(function (w, i) {
+      if (i > 0 && MINOR_WORDS.indexOf(w) !== -1) return w;
+      return w.charAt(0).toUpperCase() + w.slice(1);
+    }).join(' ');
+  }
+
+  function esOferta(catKey) {
+    return catKey.indexOf('oferta') !== -1 || catKey.indexOf('remate') !== -1;
   }
 
   function whatsappLink(producto) {
@@ -38,7 +62,7 @@
           '<img src="' + escapeHtml(img) + '" alt="' + escapeHtml(p.nombre) + '" loading="lazy">' +
         '</div>' +
         '<div class="tienda-card-body">' +
-          '<span class="tienda-card-cat">' + escapeHtml(p.categoria) + '</span>' +
+          '<span class="tienda-card-cat">' + escapeHtml(p._catLabel) + '</span>' +
           '<h3>' + escapeHtml(p.nombre) + '</h3>' +
           '<div class="tienda-card-price">' + formatCOP(p.precio) + '</div>' +
           '<a href="' + whatsappLink(p) + '" target="_blank" rel="noopener noreferrer" class="tienda-card-cta">Pedir por WhatsApp</a>' +
@@ -50,9 +74,10 @@
   function applyFilters() {
     searchTerm = (searchEl.value || '').trim().toLowerCase();
     filtered = allProducts.filter(function (p) {
-      var matchCat = activeCategoria === 'Todas' || p.categoria === activeCategoria;
+      var matchCat = activeCatKey === 'todas' || p._catKey === activeCatKey;
+      var matchOferta = !soloOfertas || esOferta(p._catKey);
       var matchSearch = !searchTerm || p.nombre.toLowerCase().indexOf(searchTerm) !== -1;
-      return matchCat && matchSearch;
+      return matchCat && matchOferta && matchSearch;
     });
     shownCount = Math.min(PAGE_SIZE, filtered.length);
     renderGrid();
@@ -67,22 +92,22 @@
     cargarMasBtn.style.display = shownCount < filtered.length ? 'inline-flex' : 'none';
   }
 
-  function renderChips(categorias) {
-    var todas = ['Todas'].concat(categorias);
-    chipsEl.innerHTML = todas.map(function (c) {
-      var active = c === activeCategoria ? ' tienda-chip-active' : '';
-      return '<button type="button" class="tienda-chip' + active + '" data-cat="' + escapeHtml(c) + '">' + escapeHtml(c) + '</button>';
+  function renderSelect(categoriasOrdenadas) {
+    var opciones = [{ key: 'todas', label: 'Todas las categorías' }].concat(categoriasOrdenadas);
+    selectEl.innerHTML = opciones.map(function (c) {
+      return '<option value="' + escapeHtml(c.key) + '">' + escapeHtml(c.label) + '</option>';
     }).join('');
 
-    chipsEl.querySelectorAll('.tienda-chip').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        activeCategoria = btn.getAttribute('data-cat');
-        chipsEl.querySelectorAll('.tienda-chip').forEach(function (b) { b.classList.remove('tienda-chip-active'); });
-        btn.classList.add('tienda-chip-active');
-        applyFilters();
-      });
+    selectEl.addEventListener('change', function () {
+      activeCatKey = selectEl.value;
+      applyFilters();
     });
   }
+
+  ofertasEl.addEventListener('change', function () {
+    soloOfertas = ofertasEl.checked;
+    applyFilters();
+  });
 
   cargarMasBtn.addEventListener('click', function () {
     shownCount = Math.min(shownCount + PAGE_SIZE, filtered.length);
@@ -112,8 +137,19 @@
       countEl.textContent = 'No pudimos cargar el catálogo. Intenta de nuevo más tarde.';
       return;
     }
-    var categorias = Array.from(new Set(allProducts.map(function (p) { return p.categoria; }))).sort();
-    renderChips(categorias);
+
+    var labelPorKey = {};
+    allProducts.forEach(function (p) {
+      p._catKey = normalizarCategoria(p.categoria);
+      if (!labelPorKey[p._catKey]) labelPorKey[p._catKey] = tituloCategoria(p._catKey);
+      p._catLabel = labelPorKey[p._catKey];
+    });
+
+    var categorias = Object.keys(labelPorKey)
+      .map(function (key) { return { key: key, label: labelPorKey[key] }; })
+      .sort(function (a, b) { return a.label.localeCompare(b.label, 'es'); });
+
+    renderSelect(categorias);
     applyFilters();
   });
 })();
