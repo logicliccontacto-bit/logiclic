@@ -40,4 +40,41 @@ async function sendQuotationEmail({ to, name, filename, mimetype, buffer }) {
   }
 }
 
-module.exports = { sendQuotationEmail };
+async function sendNewLeadNotification({ name, email, phone, service, message }) {
+  if (!APPSCRIPT_EMAIL_URL || !APPSCRIPT_SHARED_SECRET) {
+    throw new Error('APPSCRIPT_EMAIL_URL/APPSCRIPT_SHARED_SECRET no configurados');
+  }
+
+  const destinatarios = [LOGICLIC_TO_EMAIL, ...LOGICLIC_CC_EMAILS];
+  const lineas = [
+    `Nombre: ${name || '(sin nombre)'}`,
+    `Servicio: ${service || '(sin servicio)'}`,
+    email ? `Correo: ${email}` : null,
+    phone ? `Teléfono/WhatsApp: ${phone}` : null,
+    `Mensaje: ${message || '(sin mensaje)'}`
+  ].filter(Boolean);
+
+  const payload = {
+    secret: APPSCRIPT_SHARED_SECRET,
+    to: destinatarios.join(','),
+    subject: `Nuevo contacto en Logiclic${name ? ' - ' + name : ''}`,
+    bodyText: `Se registró un nuevo contacto en logiclic.vercel.app:\n\n${lineas.join('\n')}`
+  };
+
+  const res = await fetch(APPSCRIPT_EMAIL_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+
+  const rawText = await res.text();
+  let data = null;
+  try { data = JSON.parse(rawText); } catch (e) { /* handled below */ }
+
+  if (!res.ok || !data || data.success !== true) {
+    const detail = data && data.error ? data.error : `HTTP ${res.status}, respuesta: ${rawText.slice(0, 300)}`;
+    throw new Error(`Fallo al enviar notificación de contacto (${detail})`);
+  }
+}
+
+module.exports = { sendQuotationEmail, sendNewLeadNotification };

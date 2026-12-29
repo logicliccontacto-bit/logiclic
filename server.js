@@ -4,7 +4,7 @@ const path = require('path');
 const crypto = require('crypto');
 const multer = require('multer');
 const { pool, hashPassword, initDatabase } = require('./database');
-const { sendQuotationEmail } = require('./mailer');
+const { sendQuotationEmail, sendNewLeadNotification } = require('./mailer');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -217,6 +217,10 @@ app.post('/api/contact', async (req, res) => {
       [name, email, company, service, message || '']
     );
     res.json({ success: true, id: result.rows[0].id });
+
+    sendNewLeadNotification({ name, email, phone: company, service, message }).catch((mailErr) => {
+      console.error('Error sending new lead notification:', mailErr.message);
+    });
   } catch (err) {
     console.error('Error inserting request:', err.message);
     res.status(500).json({ success: false, error: 'Database error. Please try again.' });
