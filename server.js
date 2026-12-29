@@ -28,8 +28,7 @@ const uploadQuotation = multer({
   }
 });
 
-// Sessions storage in memory (token -> username)
-const sessions = new Map();
+const SESSION_TTL_MS = 24 * 60 * 60 * 1000; // 24 horas, igual que la cookie
 
 // Helper to parse cookies manually without cookie-parser dependency
 function getSessionToken(req) {
@@ -47,14 +46,27 @@ function getSessionToken(req) {
   return cookies['session_token'] || null;
 }
 
-// Authentication Middleware
-function requireAuth(req, res, next) {
+// Authentication Middleware — sesiones en Postgres (no en memoria del proceso),
+// para que funcionen igual en cualquier instancia serverless.
+async function requireAuth(req, res, next) {
   const token = getSessionToken(req);
-  if (!token || !sessions.has(token)) {
+  if (!token) {
     return res.status(401).json({ success: false, error: 'Unauthorized' });
   }
-  req.username = sessions.get(token);
-  next();
+  try {
+    const { rows } = await pool.query(
+      'SELECT username FROM sessions WHERE token = $1 AND expires_at > NOW()',
+      [token]
+    );
+    if (!rows[0]) {
+      return res.status(401).json({ success: false, error: 'Unauthorized' });
+    }
+    req.username = rows[0].username;
+    next();
+  } catch (err) {
+    console.error('Session lookup error:', err.message);
+    res.status(500).json({ success: false, error: 'Server error' });
+  }
 }
 
 // Middlewares
@@ -132,7 +144,6 @@ async function casilleroDuplicateExists(tipoDocumento, numeroDocumento, email, n
 }
 
 // === Client portal auth (separate namespace from admin sessions/cookies) ===
-const clientSessions = new Map(); // token -> casillero_id
 const clientLoginRateLimit = new Map(); // ip -> timestamps[]
 
 function isClientLoginRateLimited(ip) {
@@ -156,13 +167,25 @@ function getClientSessionToken(req) {
   return cookies['client_session_token'] || null;
 }
 
-function requireClientAuth(req, res, next) {
+async function requireClientAuth(req, res, next) {
   const token = getClientSessionToken(req);
-  if (!token || !clientSessions.has(token)) {
+  if (!token) {
     return res.status(401).json({ success: false, error: 'Unauthorized' });
   }
-  req.casilleroId = clientSessions.get(token);
-  next();
+  try {
+    const { rows } = await pool.query(
+      'SELECT casillero_id FROM client_sessions WHERE token = $1 AND expires_at > NOW()',
+      [token]
+    );
+    if (!rows[0]) {
+      return res.status(401).json({ success: false, error: 'Unauthorized' });
+    }
+    req.casilleroId = rows[0].casillero_id;
+    next();
+  } catch (err) {
+    console.error('Client session lookup error:', err.message);
+    res.status(500).json({ success: false, error: 'Server error' });
+  }
 }
 
 // === API ENDPOINTS ===
@@ -223,12 +246,15 @@ app.post('/api/auth/login', async (req, res) => {
 
     // Generate a new secure session token
     const token = crypto.randomUUID();
-    sessions.set(token, username);
+    await pool.query(
+      'INSERT INTO sessions (token, username, expires_at) VALUES ($1, $2, NOW() + interval \'24 hours\')',
+      [token, username]
+    );
 
     // Set session cookie
     res.cookie('session_token', token, {
       httpOnly: true,
-      maxAge: 24 * 60 * 60 * 1000 // 24 hours
+      maxAge: SESSION_TTL_MS
     });
 
     res.json({ success: true, username: user.username });
@@ -239,10 +265,14 @@ app.post('/api/auth/login', async (req, res) => {
 });
 
 // 3. Admin Logout
-app.post('/api/auth/logout', (req, res) => {
+app.post('/api/auth/logout', async (req, res) => {
   const token = getSessionToken(req);
   if (token) {
-    sessions.delete(token);
+    try {
+      await pool.query('DELETE FROM sessions WHERE token = $1', [token]);
+    } catch (err) {
+      console.error('Logout error:', err.message);
+    }
   }
   res.clearCookie('session_token');
   res.json({ success: true });
@@ -602,11 +632,14 @@ app.post('/api/client/login', async (req, res) => {
     }
 
     const token = crypto.randomUUID();
-    clientSessions.set(token, casillero.id);
+    await pool.query(
+      'INSERT INTO client_sessions (token, casillero_id, expires_at) VALUES ($1, $2, NOW() + interval \'24 hours\')',
+      [token, casillero.id]
+    );
 
     res.cookie('client_session_token', token, {
       httpOnly: true,
-      maxAge: 24 * 60 * 60 * 1000
+      maxAge: SESSION_TTL_MS
     });
 
     res.json({ success: true, codigo: casillero.codigo });
@@ -617,10 +650,14 @@ app.post('/api/client/login', async (req, res) => {
 });
 
 // 17. Client logout
-app.post('/api/client/logout', (req, res) => {
+app.post('/api/client/logout', async (req, res) => {
   const token = getClientSessionToken(req);
   if (token) {
-    clientSessions.delete(token);
+    try {
+      await pool.query('DELETE FROM client_sessions WHERE token = $1', [token]);
+    } catch (err) {
+      console.error('Client logout error:', err.message);
+    }
   }
   res.clearCookie('client_session_token');
   res.json({ success: true });
@@ -743,14 +780,19 @@ app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-// Start Server
-initDatabase()
-  .then(() => {
-    app.listen(PORT, () => {
-      console.log(`Logiclic server is running on http://localhost:${PORT}`);
+// Start Server — solo cuando se corre directo (Render, local con `node server.js`).
+// En Vercel, api/index.js importa `app` como modulo y maneja el arranque (serverless).
+if (require.main === module) {
+  initDatabase()
+    .then(() => {
+      app.listen(PORT, () => {
+        console.log(`Logiclic server is running on http://localhost:${PORT}`);
+      });
+    })
+    .catch((err) => {
+      console.error('Failed to initialize database:', err.message);
+      process.exit(1);
     });
-  })
-  .catch((err) => {
-    console.error('Failed to initialize database:', err.message);
-    process.exit(1);
-  });
+}
+
+module.exports = app;

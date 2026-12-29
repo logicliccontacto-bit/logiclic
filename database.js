@@ -26,6 +26,18 @@ async function initDatabase() {
   `);
   console.log('Users table ready');
 
+  // Sesiones de admin y de portal de clientes en Postgres (no en memoria del proceso),
+  // para que funcionen igual con varias instancias serverless (Vercel).
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS sessions (
+      token TEXT PRIMARY KEY,
+      username TEXT NOT NULL,
+      created_at TIMESTAMPTZ DEFAULT NOW(),
+      expires_at TIMESTAMPTZ NOT NULL
+    )
+  `);
+  console.log('Sessions table ready');
+
   await pool.query(`
     CREATE TABLE IF NOT EXISTS contact_requests (
       id SERIAL PRIMARY KEY,
@@ -98,6 +110,16 @@ async function initDatabase() {
       ON casilleros (lower(regexp_replace(trim(nombre_completo), '\\s+', ' ', 'g')))
   `);
   console.log('Casilleros table ready');
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS client_sessions (
+      token TEXT PRIMARY KEY,
+      casillero_id INTEGER NOT NULL REFERENCES casilleros(id) ON DELETE CASCADE,
+      created_at TIMESTAMPTZ DEFAULT NOW(),
+      expires_at TIMESTAMPTZ NOT NULL
+    )
+  `);
+  console.log('Client sessions table ready');
 
   await pool.query(`
     CREATE TABLE IF NOT EXISTS prealertas (
