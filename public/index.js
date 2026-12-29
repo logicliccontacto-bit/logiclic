@@ -670,6 +670,142 @@ function escapeHtml(str) {
   });
 }
 
+// ── LICA: asistente por menú de preguntas frecuentes (sin IA, respuestas fijas) ──
+var LICA_TOPICS = [
+  {
+    label: '¿Cómo activo mi casillero?',
+    answer: 'Diligencias el formulario de "Solicita tu Casillero" en la sección Compra USA con tus datos y documento. Nuestro equipo revisa la información y te asigna tu código de casillero en Miami por WhatsApp o correo.'
+  },
+  {
+    label: '¿Cuánto cuesta el envío Miami–Bogotá?',
+    answer: 'Cobramos una tarifa fija por libra ($17.000–$24.000 COP según volumen, ver sección Precios) más el flete de USD $5/lb. Calcula tu caso exacto con la calculadora de la sección Compra USA.'
+  },
+  {
+    label: '¿Qué impuestos aplican a mi compra?',
+    answer: 'Si el valor del artículo es igual o mayor a USD $200, aplica 10% de arancel. Además, desde el 1 de enero de 2027 (Ley 2646 del 24 de diciembre de 2026) el 19% de IVA aplica a todas las compras internacionales sin importar su valor. La fecha que cuenta es el día en que el envío llega a Colombia, no la de despacho.'
+  },
+  {
+    label: '¿Qué servicios de automatización e IA ofrecen?',
+    answer: 'Automatización de procesos, desarrollo de software a la medida, integración de sistemas, dashboards/reportes y bots con IA aplicada. Puedes verlos en las secciones Tecnologías y Precios.'
+  },
+  {
+    label: '¿Puedo contratar solo una cosa?',
+    answer: 'Sí, son servicios independientes. Puedes contratar únicamente el casillero internacional, únicamente automatización/desarrollo de software, o combinarlos en uno de nuestros combos.'
+  }
+];
+
+var licaStarted = false;
+
+function licaBubbleHtml(text, who) {
+  return '<div class="lica-msg ' + who + '"><p>' + text + '</p></div>';
+}
+
+function licaMenuChipsHtml() {
+  var html = '<div class="lica-quick-replies">';
+  LICA_TOPICS.forEach(function (t, i) {
+    html += '<button type="button" class="lica-chip" onclick="licaAskTopic(' + i + ')">' + escapeHtml(t.label) + '</button>';
+  });
+  html += '<button type="button" class="lica-chip lica-chip-alt" onclick="licaShowAdvisorForm()">Hablar con un asesor</button>';
+  html += '</div>';
+  return html;
+}
+
+function licaFollowupChipsHtml() {
+  return '<div class="lica-quick-replies">' +
+    '<button type="button" class="lica-chip" onclick="licaShowMenuAgain()">Ver otras preguntas</button>' +
+    '<button type="button" class="lica-chip lica-chip-alt" onclick="licaShowAdvisorForm()">Hablar con un asesor</button>' +
+    '</div>';
+}
+
+function licaRemoveLastChips() {
+  var messages = document.getElementById('licaMessages');
+  var chips = messages.querySelectorAll('.lica-quick-replies');
+  if (chips.length) chips[chips.length - 1].remove();
+  return messages;
+}
+
+window.licaToggle = function () {
+  var panel = document.getElementById('licaWidget');
+  var isOpen = panel.classList.toggle('open');
+  if (isOpen && !licaStarted) {
+    licaStarted = true;
+    document.getElementById('licaMessages').innerHTML =
+      licaBubbleHtml('¡Hola! Soy Lica, el asistente de Logiclic. ¿En qué te ayudo?', 'bot') + licaMenuChipsHtml();
+  }
+};
+
+window.licaAskTopic = function (i) {
+  var t = LICA_TOPICS[i];
+  if (!t) return;
+  var messages = licaRemoveLastChips();
+  messages.insertAdjacentHTML('beforeend', licaBubbleHtml(escapeHtml(t.label), 'user') + licaBubbleHtml(t.answer, 'bot') + licaFollowupChipsHtml());
+  messages.scrollTop = messages.scrollHeight;
+};
+
+window.licaShowMenuAgain = function () {
+  var messages = licaRemoveLastChips();
+  messages.insertAdjacentHTML('beforeend', licaMenuChipsHtml());
+  messages.scrollTop = messages.scrollHeight;
+};
+
+window.licaShowAdvisorForm = function () {
+  var messages = licaRemoveLastChips();
+  var formHtml =
+    licaBubbleHtml('Cuéntame tu nombre y tu WhatsApp o correo, y un asesor te escribe en menos de 24 horas.', 'bot') +
+    '<form class="lica-advisor-form" onsubmit="licaSubmitAdvisor(event)">' +
+    '<input type="text" id="lica-name" placeholder="Tu nombre" required/>' +
+    '<input type="text" id="lica-contact" placeholder="WhatsApp o correo" required/>' +
+    '<textarea id="lica-note" placeholder="Cuéntanos brevemente qué necesitas (opcional)"></textarea>' +
+    '<button type="submit" class="lica-chip lica-chip-alt">Enviar</button>' +
+    '</form>';
+  messages.insertAdjacentHTML('beforeend', formHtml);
+  messages.scrollTop = messages.scrollHeight;
+};
+
+window.licaSubmitAdvisor = function (event) {
+  event.preventDefault();
+  var name = document.getElementById('lica-name').value.trim();
+  var contact = document.getElementById('lica-contact').value.trim();
+  var note = document.getElementById('lica-note').value.trim();
+  if (!name || !contact) return;
+
+  var isEmail = /@/.test(contact);
+  var payload = {
+    name: name,
+    email: isEmail ? contact : '',
+    company: isEmail ? '' : contact,
+    service: 'Lica (asistente)',
+    message: note || '(Sin nota adicional, contactar por ' + (isEmail ? 'correo' : 'WhatsApp') + ')'
+  };
+
+  var form = document.querySelector('.lica-advisor-form');
+  var btn = form.querySelector('button[type="submit"]');
+  btn.disabled = true;
+  btn.textContent = 'Enviando...';
+
+  fetch('/api/contact', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  })
+    .then(function (res) { return res.json(); })
+    .then(function (result) {
+      var messages = document.getElementById('licaMessages');
+      form.remove();
+      if (result.success) {
+        messages.insertAdjacentHTML('beforeend', licaBubbleHtml('¡Listo, ' + escapeHtml(name) + '! Un asesor te escribe pronto. ¿Algo más en lo que te ayude?', 'bot') + licaFollowupChipsHtml());
+      } else {
+        messages.insertAdjacentHTML('beforeend', licaBubbleHtml('No pude enviar tus datos. Escríbenos directo por WhatsApp.', 'bot') + licaFollowupChipsHtml());
+      }
+      messages.scrollTop = messages.scrollHeight;
+    })
+    .catch(function () {
+      btn.disabled = false;
+      btn.textContent = 'Enviar';
+      showToast('No se pudo enviar. Intenta de nuevo.', 'error');
+    });
+};
+
 // Tarifa de flete por peso físico, usada en la Calculadora de Cotización
 var FREIGHT_RATE_USD = 5;
 

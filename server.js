@@ -206,8 +206,8 @@ app.post('/api/contact', async (req, res) => {
   // The landing page form sends 'company' and optionally 'phone'
   const company = req.body.company || req.body.phone || '';
 
-  if (!name || !email || !service) {
-    return res.status(400).json({ success: false, error: 'Name, email, and service are required.' });
+  if (!name || !service || (!email && !company)) {
+    return res.status(400).json({ success: false, error: 'Name, service, and either email or phone are required.' });
   }
 
   try {
