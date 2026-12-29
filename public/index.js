@@ -701,9 +701,14 @@ window.calcularCotizacion = function () {
   }
 
   var subtotalUSD = valorUnitario * cantidad;
-  var aplicaImpuestos = valorUnitario >= 200;
-  var arancelUSD = aplicaImpuestos ? subtotalUSD * 0.10 : 0;
-  var ivaUSD = aplicaImpuestos ? subtotalUSD * 0.19 : 0;
+  // Ley 2646 del 24 dic 2026 (vigente desde 1 ene 2027): elimina la exención de IVA
+  // para envíos <= USD $200. El arancel (10%) conserva su umbral de USD $200 sin cambios.
+  var NEW_TAX_RULE_DATE = new Date('2027-01-01T00:00:00-05:00');
+  var nuevaNormaIVA = new Date() >= NEW_TAX_RULE_DATE;
+  var aplicaArancel = valorUnitario >= 200;
+  var aplicaIVA = nuevaNormaIVA || valorUnitario >= 200;
+  var arancelUSD = aplicaArancel ? subtotalUSD * 0.10 : 0;
+  var ivaUSD = aplicaIVA ? subtotalUSD * 0.19 : 0;
   var fleteUSD = peso * FREIGHT_RATE_USD;
   var totalUSD = subtotalUSD + arancelUSD + ivaUSD + fleteUSD;
   var totalCOP = currentTRM ? totalUSD * currentTRM : null;
@@ -715,12 +720,8 @@ window.calcularCotizacion = function () {
   var rows = '';
   rows += '<div class="calc-result-row"><span>Artículo</span><strong>' + detalle + '</strong></div>';
   rows += '<div class="calc-result-row"><span>Subtotal (' + cantidad + ' x $' + valorUnitario.toFixed(2) + ')</span><strong>USD $' + subtotalUSD.toFixed(2) + '</strong></div>';
-  if (aplicaImpuestos) {
-    rows += '<div class="calc-result-row"><span>Arancel (10%)</span><strong>USD $' + arancelUSD.toFixed(2) + '</strong></div>';
-    rows += '<div class="calc-result-row"><span>IVA Colombia (19%)</span><strong>USD $' + ivaUSD.toFixed(2) + '</strong></div>';
-  } else {
-    rows += '<div class="calc-result-row"><span>Impuestos</span><strong>No aplica (valor unitario &lt; USD $200)</strong></div>';
-  }
+  rows += '<div class="calc-result-row"><span>Arancel (10%)</span><strong>' + (aplicaArancel ? 'USD $' + arancelUSD.toFixed(2) : 'No aplica (valor unitario &lt; USD $200)') + '</strong></div>';
+  rows += '<div class="calc-result-row"><span>IVA Colombia (19%)</span><strong>' + (aplicaIVA ? 'USD $' + ivaUSD.toFixed(2) : 'No aplica (valor unitario &lt; USD $200)') + '</strong></div>';
   rows += '<div class="calc-result-row"><span>Flete (' + peso + ' lb x $' + FREIGHT_RATE_USD + ')</span><strong>USD $' + fleteUSD.toFixed(2) + '</strong></div>';
   rows += '<div class="calc-result-row total"><span>Total estimado</span><strong>USD $' + totalUSD.toFixed(2) + '</strong></div>';
   if (totalCOP) {
@@ -739,7 +740,7 @@ window.calcularCotizacion = function () {
   lastFullQuote = {
     tipo: tipo, caract: caract, talla: talla, cantidad: cantidad,
     valorUnitario: valorUnitario, peso: peso, link: link,
-    subtotalUSD: subtotalUSD, aplicaImpuestos: aplicaImpuestos,
+    subtotalUSD: subtotalUSD, aplicaArancel: aplicaArancel, aplicaIVA: aplicaIVA,
     arancelUSD: arancelUSD, ivaUSD: ivaUSD, fleteUSD: fleteUSD,
     totalUSD: totalUSD, totalCOP: totalCOP, trm: currentTRM
   };
@@ -828,8 +829,8 @@ window.descargarCotizacionPDF = function () {
   line('Cantidad', String(q.cantidad));
   line('Valor por unidad', 'USD $' + q.valorUnitario.toFixed(2));
   line('Subtotal', 'USD $' + q.subtotalUSD.toFixed(2));
-  line('Arancel (10%)', q.aplicaImpuestos ? 'USD $' + q.arancelUSD.toFixed(2) : 'No aplica');
-  line('IVA Colombia (19%)', q.aplicaImpuestos ? 'USD $' + q.ivaUSD.toFixed(2) : 'No aplica');
+  line('Arancel (10%)', q.aplicaArancel ? 'USD $' + q.arancelUSD.toFixed(2) : 'No aplica');
+  line('IVA Colombia (19%)', q.aplicaIVA ? 'USD $' + q.ivaUSD.toFixed(2) : 'No aplica');
   line('Flete (' + q.peso + ' lb x USD $' + FREIGHT_RATE_USD + ')', 'USD $' + q.fleteUSD.toFixed(2));
 
   y += 2;
