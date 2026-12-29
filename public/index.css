@@ -232,7 +232,7 @@ h2{font-family:var(--fh);font-size:clamp(1.9rem,3.5vw,2.9rem);font-weight:800;le
   display:flex;gap:1.2rem;align-items:flex-start;text-align:left;
   background:rgba(26,127,232,0.06);border:1px solid var(--border2);
   border-left:4px solid var(--blue2);border-radius:12px;
-  padding:1.5rem 1.8rem;margin-bottom:3rem;max-width:900px;
+  padding:1.5rem 1.8rem;margin:0 auto 3rem;max-width:900px;
 }
 .rules-notice .rules-icon{font-size:1.6rem;line-height:1}
 .rules-notice h4{font-family:var(--fh);font-size:1rem;font-weight:700;color:var(--text);margin-bottom:0.6rem}
