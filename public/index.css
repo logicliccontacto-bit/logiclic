@@ -479,6 +479,14 @@ footer{
 }
 .lica-chip:hover{background:rgba(99,102,241,0.2);border-color:rgba(99,102,241,0.6)}
 .lica-chip-alt{background:rgba(26,127,232,0.08);border-color:var(--border2);color:var(--blue2);font-weight:600}
+.lica-link-cta{
+  display:inline-flex;align-items:center;justify-content:center;gap:0.4rem;
+  background:linear-gradient(135deg,#f59e0b,#f97316);color:#fff;font-weight:700;
+  font-size:0.82rem;text-decoration:none;border-radius:10px;padding:0.6rem 0.9rem;
+  margin-top:0.1rem;align-self:flex-start;box-shadow:0 4px 14px rgba(249,115,22,0.3);
+  transition:transform 0.15s;
+}
+.lica-link-cta:hover{transform:translateY(-1px)}
 .lica-advisor-form{display:flex;flex-direction:column;gap:0.5rem;margin-top:0.2rem}
 .lica-advisor-form input,.lica-advisor-form textarea{
   background:var(--bg2);border:1px solid var(--border);border-radius:10px;

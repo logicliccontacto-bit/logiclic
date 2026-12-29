@@ -691,6 +691,11 @@ var LICA_TOPICS = [
   {
     label: '¿Puedo contratar solo una cosa?',
     answer: 'Sí, son servicios independientes. Puedes contratar únicamente el casillero internacional, únicamente automatización/desarrollo de software, o combinarlos en uno de nuestros combos.'
+  },
+  {
+    label: '¿Dónde veo sus productos en línea?',
+    answer: 'Tenemos una Tienda virtual con cientos de productos a buen precio, traídos por nuestros proveedores aliados. Dale clic abajo para explorar el catálogo completo.',
+    link: { href: 'tienda.html', text: 'Ir a la Tienda' }
   }
 ];
 
@@ -698,6 +703,11 @@ var licaStarted = false;
 
 function licaBubbleHtml(text, who) {
   return '<div class="lica-msg ' + who + '"><p>' + text + '</p></div>';
+}
+
+function licaLinkCtaHtml(link) {
+  if (!link) return '';
+  return '<a class="lica-link-cta" href="' + escapeHtml(link.href) + '">' + escapeHtml(link.text) + '</a>';
 }
 
 function licaMenuChipsHtml() {
@@ -738,7 +748,7 @@ window.licaAskTopic = function (i) {
   var t = LICA_TOPICS[i];
   if (!t) return;
   var messages = licaRemoveLastChips();
-  messages.insertAdjacentHTML('beforeend', licaBubbleHtml(escapeHtml(t.label), 'user') + licaBubbleHtml(t.answer, 'bot') + licaFollowupChipsHtml());
+  messages.insertAdjacentHTML('beforeend', licaBubbleHtml(escapeHtml(t.label), 'user') + licaBubbleHtml(t.answer, 'bot') + licaLinkCtaHtml(t.link) + licaFollowupChipsHtml());
   messages.scrollTop = messages.scrollHeight;
 };
 
