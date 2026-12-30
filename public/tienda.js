@@ -57,7 +57,7 @@
     var img = p.imagenes && p.imagenes[0] ? p.imagenes[0] : '';
     return (
       '<article class="tienda-card">' +
-        '<div class="tienda-card-img">' +
+        '<div class="tienda-card-img" data-abrir-detalle="' + escapeHtml(p.id) + '" role="button" tabindex="0" aria-label="Ver detalle de ' + escapeHtml(p.nombre) + '">' +
           '<span class="tienda-card-prov" title="Proveedor: ' + escapeHtml(p.proveedor) + '">' + escapeHtml(p.proveedor) + '</span>' +
           '<img src="' + escapeHtml(img) + '" alt="' + escapeHtml(p.nombre) + '" loading="lazy">' +
         '</div>' +
@@ -70,6 +70,120 @@
       '</article>'
     );
   }
+
+  // ───────────────────────── Modal de detalle de producto ─────────────────────────
+
+  var productsById = {};
+  var modalEl, modalMainImg, modalThumbs, modalCat, modalProv, modalNombre, modalPrecio, modalDesc, modalCta;
+
+  function crearModal() {
+    document.body.insertAdjacentHTML('beforeend',
+      '<div id="tiendaModal" class="tienda-modal" hidden>' +
+        '<div class="tienda-modal-backdrop" data-cerrar-modal></div>' +
+        '<div class="tienda-modal-content" role="dialog" aria-modal="true">' +
+          '<button type="button" class="tienda-modal-close" data-cerrar-modal aria-label="Cerrar">&times;</button>' +
+          '<div class="tienda-modal-gallery">' +
+            '<div class="tienda-modal-main">' +
+              '<span class="tienda-card-prov" id="tiendaModalProv"></span>' +
+              '<img id="tiendaModalMainImg" src="" alt="">' +
+            '</div>' +
+            '<div class="tienda-modal-thumbs" id="tiendaModalThumbs"></div>' +
+          '</div>' +
+          '<div class="tienda-modal-info">' +
+            '<span class="tienda-card-cat" id="tiendaModalCat"></span>' +
+            '<h2 id="tiendaModalNombre"></h2>' +
+            '<div class="tienda-modal-precio" id="tiendaModalPrecio"></div>' +
+            '<div class="tienda-modal-desc" id="tiendaModalDesc"></div>' +
+            '<a href="#" target="_blank" rel="noopener noreferrer" class="tienda-card-cta" id="tiendaModalCta">Pedir por WhatsApp</a>' +
+          '</div>' +
+        '</div>' +
+      '</div>'
+    );
+    modalEl = document.getElementById('tiendaModal');
+    modalMainImg = document.getElementById('tiendaModalMainImg');
+    modalThumbs = document.getElementById('tiendaModalThumbs');
+    modalCat = document.getElementById('tiendaModalCat');
+    modalProv = document.getElementById('tiendaModalProv');
+    modalNombre = document.getElementById('tiendaModalNombre');
+    modalPrecio = document.getElementById('tiendaModalPrecio');
+    modalDesc = document.getElementById('tiendaModalDesc');
+    modalCta = document.getElementById('tiendaModalCta');
+
+    modalEl.addEventListener('click', function (e) {
+      if (e.target.closest('[data-cerrar-modal]')) cerrarModal();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !modalEl.hidden) cerrarModal();
+    });
+  }
+
+  function cerrarModal() {
+    modalEl.hidden = true;
+    document.body.style.overflow = '';
+  }
+
+  function seleccionarImagen(src, thumbButtons) {
+    modalMainImg.src = src;
+    thumbButtons.forEach(function (btn) {
+      btn.classList.toggle('active', btn.dataset.src === src);
+    });
+  }
+
+  function abrirDetalle(id) {
+    var p = productsById[id];
+    if (!p) return;
+    if (!modalEl) crearModal();
+
+    var imagenes = (p.imagenes && p.imagenes.length) ? p.imagenes : [''];
+    modalProv.textContent = p.proveedor;
+    modalProv.title = 'Proveedor: ' + p.proveedor;
+    modalCat.textContent = p._catLabel;
+    modalNombre.textContent = p.nombre;
+    modalPrecio.textContent = formatCOP(p.precio);
+    modalCta.href = whatsappLink(p);
+
+    if (p.descripcionLarga) {
+      modalDesc.innerHTML = p.descripcionLarga;
+    } else if (p.descripcionCorta) {
+      modalDesc.textContent = p.descripcionCorta;
+    } else {
+      modalDesc.textContent = 'Escríbenos por WhatsApp si quieres más detalles de este producto.';
+    }
+
+    modalMainImg.src = imagenes[0];
+    modalMainImg.alt = p.nombre;
+
+    if (imagenes.length > 1) {
+      modalThumbs.innerHTML = imagenes.map(function (src) {
+        return '<button type="button" class="tienda-modal-thumb' + (src === imagenes[0] ? ' active' : '') +
+          '" data-src="' + escapeHtml(src) + '"><img src="' + escapeHtml(src) + '" alt="" loading="lazy"></button>';
+      }).join('');
+      var thumbButtons = Array.prototype.slice.call(modalThumbs.querySelectorAll('.tienda-modal-thumb'));
+      thumbButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () { seleccionarImagen(btn.dataset.src, thumbButtons); });
+      });
+      modalThumbs.style.display = '';
+    } else {
+      modalThumbs.innerHTML = '';
+      modalThumbs.style.display = 'none';
+    }
+
+    modalEl.hidden = false;
+    document.body.style.overflow = 'hidden';
+  }
+
+  gridEl.addEventListener('click', function (e) {
+    var trigger = e.target.closest('[data-abrir-detalle]');
+    if (trigger) abrirDetalle(trigger.getAttribute('data-abrir-detalle'));
+  });
+  gridEl.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var trigger = e.target.closest('[data-abrir-detalle]');
+    if (trigger) {
+      e.preventDefault();
+      abrirDetalle(trigger.getAttribute('data-abrir-detalle'));
+    }
+  });
 
   function applyFilters() {
     searchTerm = (searchEl.value || '').trim().toLowerCase();
@@ -143,6 +257,7 @@
       p._catKey = normalizarCategoria(p.categoria);
       if (!labelPorKey[p._catKey]) labelPorKey[p._catKey] = tituloCategoria(p._catKey);
       p._catLabel = labelPorKey[p._catKey];
+      productsById[p.id] = p;
     });
 
     var categorias = Object.keys(labelPorKey)

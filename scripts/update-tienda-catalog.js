@@ -33,6 +33,20 @@ function precioVenta(costoCOP, margenPct) {
   return Math.ceil(bruto / 1000) * 1000 - 100;
 }
 
+// Limpieza defensiva mínima: el HTML viene de las páginas de producto de los proveedores,
+// pero igual se quitan <script>/handlers antes de guardarlo (se inyecta como innerHTML en la Tienda).
+function limpiarHtmlDescripcion(html) {
+  return String(html || '')
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/\son\w+="[^"]*"/gi, '')
+    .replace(/\son\w+='[^']*'/gi, '')
+    .replace(/javascript:/gi, '')
+    // D-TECH agrega un botón "Descargar contenido gráfico" pensado para sus revendedores,
+    // no para el comprador final en nuestra Tienda.
+    .replace(/<a class="dtech-content-btn"[\s\S]*?<\/a>/gi, '')
+    .trim();
+}
+
 function escribirSiHayDatos(jsonPath, catalogo, nombreProveedor) {
   if (!catalogo.length) {
     console.warn(`  (${nombreProveedor}) sin productos obtenidos — se conserva el archivo anterior.`);
@@ -71,8 +85,9 @@ async function actualizarDtech() {
       nombre: p.name,
       categoria,
       precio: venta,
-      imagenes: (p.images || []).slice(0, 5).map((i) => i.src),
+      imagenes: (p.images || []).map((i) => i.src),
       descripcionCorta: (p.short_description || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(),
+      descripcionLarga: limpiarHtmlDescripcion(p.description),
     });
   }
 
@@ -108,6 +123,31 @@ async function drRecolectarHrefs() {
   return Array.from(hrefs);
 }
 
+const DR_IMG_HOST = 'https://derocha.dr360.store';
+
+// Las páginas de producto de Odoo listan TODAS las fotos del carrusel con clase
+// "product_detail_img" (el JSON-LD solo trae la primera, por eso no basta con eso).
+function drExtraerGaleria(html) {
+  const matches = [...html.matchAll(
+    /class="[^"]*product_detail_img[^"]*"[^>]*src="([^"]+)"|src="([^"]+)"[^>]*class="[^"]*product_detail_img/g
+  )].map((m) => m[1] || m[2]);
+  const vistos = new Set();
+  const urls = [];
+  for (const src of matches) {
+    const abs = src.startsWith('http') ? src : DR_IMG_HOST + src;
+    if (!vistos.has(abs)) {
+      vistos.add(abs);
+      urls.push(abs);
+    }
+  }
+  return urls;
+}
+
+function drExtraerDescripcionLarga(html) {
+  const m = html.match(/<div class="oe_structure mb-3 text-muted"[^>]*>([\s\S]*?)<\/div>\s*<\/div>/);
+  return m ? limpiarHtmlDescripcion(m[1]) : '';
+}
+
 function drExtraerProductoDeJsonLd(html) {
   const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => m[1]);
   let producto = null;
@@ -123,7 +163,11 @@ function drExtraerProductoDeJsonLd(html) {
     for (const item of items) {
       if (item['@type'] === 'Product') producto = item;
       if (item['@type'] === 'BreadcrumbList' && item.itemListElement && item.itemListElement.length >= 3) {
-        categoria = item.itemListElement[item.itemListElement.length - 2].name || categoria;
+        const nombreCat = item.itemListElement[item.itemListElement.length - 2].name;
+        // "Inicio > Todos los productos > Producto" no es una categoría real, solo la raíz del catálogo.
+        if (nombreCat && nombreCat.trim().toLowerCase() !== 'todos los productos') {
+          categoria = nombreCat;
+        }
       }
     }
   }
@@ -164,7 +208,14 @@ async function actualizarDerocha() {
   const datos = await conConcurrencia(hrefs, DR_CONCURRENCIA, async (href) => {
     const html = await fetchHtml(`https://derocha.com.co${href}`);
     const info = drExtraerProductoDeJsonLd(html);
-    return info ? { ...info, href } : null;
+    if (!info) return null;
+    const galeria = drExtraerGaleria(html);
+    return {
+      ...info,
+      href,
+      imagenes: galeria.length ? galeria : (info.imagen ? [info.imagen] : []),
+      descripcionLarga: drExtraerDescripcionLarga(html),
+    };
   });
 
   const catalogo = [];
@@ -180,8 +231,9 @@ async function actualizarDerocha() {
       nombre: p.nombre,
       categoria: p.categoria,
       precio: venta,
-      imagenes: p.imagen ? [p.imagen] : [],
+      imagenes: p.imagenes,
       descripcionCorta: '',
+      descripcionLarga: p.descripcionLarga,
     });
   }
 
