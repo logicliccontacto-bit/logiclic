@@ -711,6 +711,7 @@ footer{
   color:#fff;font-weight:600;font-size:0.82rem;padding:0.6rem;border-radius:10px;text-decoration:none;
 }
 .tienda-modal{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;padding:1.5rem}
+.tienda-modal[hidden]{display:none}
 .tienda-modal-backdrop{position:absolute;inset:0;background:rgba(8,12,24,0.72)}
 .tienda-modal-content{
   position:relative;background:var(--card);border:1px solid var(--border);border-radius:20px;
