@@ -81,20 +81,22 @@
       '<div id="tiendaModal" class="tienda-modal" hidden>' +
         '<div class="tienda-modal-backdrop" data-cerrar-modal></div>' +
         '<div class="tienda-modal-content" role="dialog" aria-modal="true">' +
-          '<button type="button" class="tienda-modal-close" data-cerrar-modal aria-label="Cerrar">&times;</button>' +
-          '<div class="tienda-modal-gallery">' +
-            '<div class="tienda-modal-main">' +
-              '<span class="tienda-card-prov" id="tiendaModalProv"></span>' +
-              '<img id="tiendaModalMainImg" src="" alt="">' +
+          '<button type="button" class="tienda-modal-close" id="tiendaModalCerrar" data-cerrar-modal aria-label="Cerrar">&times;</button>' +
+          '<div class="tienda-modal-scroll">' +
+            '<div class="tienda-modal-gallery">' +
+              '<div class="tienda-modal-main">' +
+                '<span class="tienda-card-prov" id="tiendaModalProv"></span>' +
+                '<img id="tiendaModalMainImg" src="" alt="">' +
+              '</div>' +
+              '<div class="tienda-modal-thumbs" id="tiendaModalThumbs"></div>' +
             '</div>' +
-            '<div class="tienda-modal-thumbs" id="tiendaModalThumbs"></div>' +
-          '</div>' +
-          '<div class="tienda-modal-info">' +
-            '<span class="tienda-card-cat" id="tiendaModalCat"></span>' +
-            '<h2 id="tiendaModalNombre"></h2>' +
-            '<div class="tienda-modal-precio" id="tiendaModalPrecio"></div>' +
-            '<div class="tienda-modal-desc" id="tiendaModalDesc"></div>' +
-            '<a href="#" target="_blank" rel="noopener noreferrer" class="tienda-card-cta" id="tiendaModalCta">Pedir por WhatsApp</a>' +
+            '<div class="tienda-modal-info">' +
+              '<span class="tienda-card-cat" id="tiendaModalCat"></span>' +
+              '<h2 id="tiendaModalNombre"></h2>' +
+              '<div class="tienda-modal-precio" id="tiendaModalPrecio"></div>' +
+              '<div class="tienda-modal-desc" id="tiendaModalDesc"></div>' +
+              '<a href="#" target="_blank" rel="noopener noreferrer" class="tienda-card-cta" id="tiendaModalCta">Pedir por WhatsApp</a>' +
+            '</div>' +
           '</div>' +
         '</div>' +
       '</div>'
@@ -112,6 +114,7 @@
     modalEl.addEventListener('click', function (e) {
       if (e.target.closest('[data-cerrar-modal]')) cerrarModal();
     });
+    document.getElementById('tiendaModalCerrar').addEventListener('click', cerrarModal);
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && !modalEl.hidden) cerrarModal();
     });

@@ -44,6 +44,13 @@ function limpiarHtmlDescripcion(html) {
     // D-TECH agrega un botón "Descargar contenido gráfico" pensado para sus revendedores,
     // no para el comprador final en nuestra Tienda.
     .replace(/<a class="dtech-content-btn"[\s\S]*?<\/a>/gi, '')
+    // Restos de "copiar y pegar" desde Google Docs/Búsqueda (ej. <mark class="HxTRcb" data-sfc-...>)
+    // que traen estilos/atributos que pueden romper el layout del modal de detalle.
+    .replace(/<\/?mark\b[^>]*>/gi, '')
+    .replace(/\sdata-[\w-]+="[^"]*"/gi, '')
+    .replace(/\sdata-[\w-]+='[^']*'/gi, '')
+    .replace(/\sstyle="[^"]*"/gi, '')
+    .replace(/\sstyle='[^']*'/gi, '')
     .trim();
 }
 
