@@ -1,9 +1,15 @@
-// Actualiza el catálogo en vivo de la Tienda de Logiclic (public/tienda-dtech.json y
-// public/tienda-derocha.json) consultando directamente a los dos proveedores.
+// Actualiza el catálogo en vivo de la Tienda de Logiclic (public/tienda-dtech.json,
+// public/tienda-derocha.json y public/tienda-suplementos.json) consultando directamente
+// a los proveedores.
 //
 // Pensado para correr sin supervisión (tarea programada diaria): si un proveedor falla
 // (sitio caído, cambio de estructura, etc.) se conserva el archivo anterior de ESE
 // proveedor y se sigue con el otro, en vez de dejar el catálogo vacío.
+//
+// Nota sobre Natural Shop (suplementos): el precio que tomamos es el precio PÚBLICO de
+// naturalshopcol.com (no el costo con membresía, que es un descuento variable por artículo
+// y no se puede conocer de antemano) y se le suma el mismo margen estándar de los demás
+// catálogos. Es una aproximación aceptada explícitamente por el cliente.
 //
 // Uso: node scripts/update-tienda-catalog.js [margen%]   (margen por defecto: 40)
 const fs = require('fs');
@@ -25,6 +31,25 @@ function fetchHtml(url) {
     if (!res.ok) throw new Error(`HTTP ${res.status} en ${url}`);
     return res.text();
   });
+}
+
+function esperar(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+// Igual que fetchJson pero con reintentos ante 429/5xx (rate limiting esporádico).
+async function fetchJsonConReintento(url, intentos = 3) {
+  for (let i = 1; i <= intentos; i++) {
+    try {
+      const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (Logiclic catalog sync)' } });
+      if (res.status === 429 || res.status >= 500) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status} en ${url}`);
+      return await res.json();
+    } catch (err) {
+      if (i === intentos) throw err;
+      await esperar(1000 * i);
+    }
+  }
 }
 
 // Redondeo "psicológico" a terminación en 900, igual que los demás catálogos de Logiclic
@@ -247,13 +272,88 @@ async function actualizarDerocha() {
   return escribirSiHayDatos(path.join(PUBLIC, 'tienda-derocha.json'), catalogo, 'De Rocha');
 }
 
+// ───────────────────────── Natural Shop (naturalshopcol.com, Shopify) ─────────────────────────
+// Suplementos deportivos. Cada colección de Shopify se mapea a una subcategoría de "Suplementos"
+// (se refleja como "Suplementos - <nombre>" en el campo categoria, que es como la Tienda agrupa
+// categorías de todos los proveedores hoy).
+
+const NS_BASE = 'https://www.naturalshopcol.com';
+const NS_COLECCIONES = [
+  { handle: 'creatinas', nombre: 'Creatinas' },
+  { handle: 'proteinas-1', nombre: 'Proteínas' },
+  { handle: 'aminoacidos', nombre: 'Aminoácidos' },
+  { handle: 'quemadores', nombre: 'Quemadores' },
+  { handle: 'pre-entrenos', nombre: 'Pre-Entrenos' },
+  { handle: 'precursores', nombre: 'Precursores' },
+  { handle: 'multivitaminicos', nombre: 'Multivitamínicos' },
+  { handle: 'salud', nombre: 'Mercado Saludable' },
+  { handle: 'accesorios', nombre: 'Accesorios' },
+  { handle: 'combos-1', nombre: 'Combos' },
+  { handle: 'ropa-1', nombre: 'Ropa' },
+];
+const NS_PAUSA_MS = 400; // entre peticiones, para no gatillar rate limiting
+
+async function nsRecolectarColeccion(handle) {
+  let productos = [];
+  for (let page = 1; ; page++) {
+    const data = await fetchJsonConReintento(`${NS_BASE}/collections/${handle}/products.json?limit=250&page=${page}`);
+    const batch = (data && data.products) || [];
+    if (!batch.length) break;
+    productos = productos.concat(batch);
+    if (batch.length < 250) break;
+    await esperar(NS_PAUSA_MS);
+  }
+  return productos;
+}
+
+async function actualizarNaturalShop() {
+  const PROVEEDOR = 'NS';
+  const vistos = new Map(); // product id -> { producto, catNombre } — primera colección donde aparece gana
+
+  for (const col of NS_COLECCIONES) {
+    let productos;
+    try {
+      productos = await nsRecolectarColeccion(col.handle);
+    } catch (err) {
+      console.error(`  (Natural Shop) error en colección ${col.handle}: ${err.message}`);
+      continue;
+    }
+    for (const p of productos) {
+      if (!vistos.has(p.id)) vistos.set(p.id, { producto: p, catNombre: col.nombre });
+    }
+    await esperar(NS_PAUSA_MS);
+  }
+
+  const catalogo = [];
+  for (const { producto: p, catNombre } of vistos.values()) {
+    const disponibles = (p.variants || []).filter((v) => v.available);
+    if (!disponibles.length) continue;
+    const costo = Math.min(...disponibles.map((v) => parseFloat(v.price)));
+    if (!costo) continue;
+    const venta = precioVenta(costo, MARGEN_PCT);
+
+    catalogo.push({
+      id: PROVEEDOR + '-' + p.id,
+      proveedor: PROVEEDOR,
+      nombre: p.title,
+      categoria: 'Suplementos - ' + catNombre,
+      precio: venta,
+      imagenes: (p.images || []).map((i) => i.src),
+      descripcionCorta: '',
+      descripcionLarga: limpiarHtmlDescripcion(p.body_html),
+    });
+  }
+
+  return escribirSiHayDatos(path.join(PUBLIC, 'tienda-suplementos.json'), catalogo, 'Natural Shop');
+}
+
 async function main() {
   console.log(`Actualizando catálogo de Tienda (margen ${MARGEN_PCT}%)...`);
 
-  const resultados = await Promise.allSettled([actualizarDtech(), actualizarDerocha()]);
+  const resultados = await Promise.allSettled([actualizarDtech(), actualizarDerocha(), actualizarNaturalShop()]);
   resultados.forEach((r, i) => {
     if (r.status === 'rejected') {
-      const proveedor = i === 0 ? 'D-TECH' : 'De Rocha';
+      const proveedor = ['D-TECH', 'De Rocha', 'Natural Shop'][i];
       console.error(`  (${proveedor}) error: ${r.reason.message} — se conserva el archivo anterior.`);
     }
   });

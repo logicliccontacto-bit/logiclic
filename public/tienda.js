@@ -237,7 +237,7 @@
     searchTimeout = setTimeout(applyFilters, 200);
   });
 
-  var CATALOGOS = ['tienda-dtech.json', 'tienda-derocha.json'];
+  var CATALOGOS = ['tienda-dtech.json', 'tienda-derocha.json', 'tienda-suplementos.json'];
 
   Promise.all(
     CATALOGOS.map(function (file) {
