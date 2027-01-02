@@ -16,6 +16,10 @@
   var countEl = document.getElementById('tiendaCount');
   var cargarMasBtn = document.getElementById('tiendaCargarMas');
   var searchEl = document.getElementById('tiendaSearch');
+  var supleBtn = document.getElementById('tiendaSupleBtn');
+
+  var SUPLE_PREFIX = 'suplementos';
+  var SUPLE_KEY = 'suplementos-todo';
 
   function formatCOP(n) {
     return '$' + Math.round(n).toLocaleString('es-CO');
@@ -191,7 +195,8 @@
   function applyFilters() {
     searchTerm = (searchEl.value || '').trim().toLowerCase();
     filtered = allProducts.filter(function (p) {
-      var matchCat = activeCatKey === 'todas' || p._catKey === activeCatKey;
+      var matchCat = activeCatKey === 'todas' ||
+        (activeCatKey === SUPLE_KEY ? p._catKey.indexOf(SUPLE_PREFIX) === 0 : p._catKey === activeCatKey);
       var matchOferta = !soloOfertas || esOferta(p._catKey);
       var matchSearch = !searchTerm || p.nombre.toLowerCase().indexOf(searchTerm) !== -1;
       return matchCat && matchOferta && matchSearch;
@@ -210,7 +215,10 @@
   }
 
   function renderSelect(categoriasOrdenadas) {
-    var opciones = [{ key: 'todas', label: 'Todas las categorías' }].concat(categoriasOrdenadas);
+    var opciones = [{ key: 'todas', label: 'Todas las categorías' }];
+    var haySuplementos = categoriasOrdenadas.some(function (c) { return c.key.indexOf(SUPLE_PREFIX) === 0; });
+    if (haySuplementos) opciones.push({ key: SUPLE_KEY, label: '💪 Suplementos (todos)' });
+    opciones = opciones.concat(categoriasOrdenadas);
     selectEl.innerHTML = opciones.map(function (c) {
       return '<option value="' + escapeHtml(c.key) + '">' + escapeHtml(c.label) + '</option>';
     }).join('');
@@ -236,6 +244,18 @@
     clearTimeout(searchTimeout);
     searchTimeout = setTimeout(applyFilters, 200);
   });
+
+  if (supleBtn) {
+    supleBtn.addEventListener('click', function () {
+      activeCatKey = SUPLE_KEY;
+      if (selectEl.querySelector('option[value="' + SUPLE_KEY + '"]')) selectEl.value = SUPLE_KEY;
+      ofertasEl.checked = false;
+      soloOfertas = false;
+      searchEl.value = '';
+      applyFilters();
+      gridEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
 
   var CATALOGOS = ['tienda-dtech.json', 'tienda-derocha.json', 'tienda-suplementos.json'];
 
