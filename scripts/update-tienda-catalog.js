@@ -6,10 +6,12 @@
 // (sitio caído, cambio de estructura, etc.) se conserva el archivo anterior de ESE
 // proveedor y se sigue con el otro, en vez de dejar el catálogo vacío.
 //
-// Nota sobre Natural Shop (suplementos): el precio que tomamos es el precio PÚBLICO de
-// naturalshopcol.com (no el costo con membresía, que es un descuento variable por artículo
-// y no se puede conocer de antemano) y se le suma el mismo margen estándar de los demás
-// catálogos. Es una aproximación aceptada explícitamente por el cliente.
+// Nota sobre Natural Shop (suplementos): se publica el precio PÚBLICO de naturalshopcol.com
+// TAL CUAL, sin sumar margen. El costo real con membresía VIP del cliente es un descuento
+// variable (desde 10% en adelante, distinto por artículo) que solo se ve logueado en su
+// cuenta — no es visible para un scraper — así que no hay forma de calcular un margen exacto.
+// El cliente valida manualmente, producto por producto, si el precio publicado le deja
+// margen suficiente frente a su costo real.
 //
 // Uso: node scripts/update-tienda-catalog.js [margen%]   (margen por defecto: 40)
 const fs = require('fs');
@@ -328,16 +330,20 @@ async function actualizarNaturalShop() {
   for (const { producto: p, catNombre } of vistos.values()) {
     const disponibles = (p.variants || []).filter((v) => v.available);
     if (!disponibles.length) continue;
-    const costo = Math.min(...disponibles.map((v) => parseFloat(v.price)));
-    if (!costo) continue;
-    const venta = precioVenta(costo, MARGEN_PCT);
+    // Sin margen: el precio con membresía VIP de Natural Shop (descuento variable, desde 10%
+    // en adelante) no se puede scrapear — solo se ve logueado en su cuenta. Por pedido del
+    // cliente, se publica el precio público tal cual para que él valide caso a caso si le
+    // deja margen suficiente, en vez de inflarlo con un margen calculado sobre un costo que
+    // no conocemos.
+    const precioPublico = Math.min(...disponibles.map((v) => parseFloat(v.price) || Infinity));
+    if (!isFinite(precioPublico) || !precioPublico) continue;
 
     catalogo.push({
       id: PROVEEDOR + '-' + p.id,
       proveedor: PROVEEDOR,
       nombre: p.title,
       categoria: 'Suplementos - ' + catNombre,
-      precio: venta,
+      precio: precioPublico,
       imagenes: (p.images || []).map((i) => i.src),
       descripcionCorta: '',
       descripcionLarga: limpiarHtmlDescripcion(p.body_html),
